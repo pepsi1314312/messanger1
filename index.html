@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DanyaChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #17212b;
+  --bg-secondary: #232e3c;
+  --bg-input: #1c2733;
+  --accent: #5288c1;
+  --accent-hover: #6a9fd8;
+  --accent-light: #2b5278;
+  --text-primary: #ffffff;
+  --text-secondary: #708499;
+  --text-muted: #4a5568;
+  --border: #2b3d53;
+  --message-out: #2b5278;
+  --message-in: #232e3c;
+  --online: #4dcd5e;
+  --danger: #e53935;
+  --gold: #ffd700;
+  --sidebar-width: 340px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-msg: 16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Sora',sans-serif;background:var(--bg-primary);color:var(--text-primary);height:100vh;overflow:hidden;user-select:none;}
+.screen{display:none;width:100%;height:100vh;}
+.screen.active{display:flex;}
+
+/* ── AUTH ── */
+#authScreen{background:linear-gradient(135deg,#0f1923 0%,#1a2a3a 50%,#0d1b26 100%);align-items:center;justify-content:center;flex-direction:column;}
+.auth-logo{width:90px;height:90px;background:linear-gradient(135deg,var(--accent),#3a7bd5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:20px;box-shadow:0 8px 32px rgba(82,136,193,.4);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 8px 32px rgba(82,136,193,.4);}50%{box-shadow:0 8px 48px rgba(82,136,193,.7);}}
+.auth-title{font-size:28px;font-weight:700;margin-bottom:6px;}
+.auth-subtitle{color:var(--text-secondary);font-size:14px;margin-bottom:40px;}
+.auth-card{background:var(--bg-secondary);border-radius:20px;padding:36px;width:380px;border:1px solid var(--border);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.auth-tabs{display:flex;background:var(--bg-primary);border-radius:var(--radius-sm);padding:4px;margin-bottom:28px;}
+.auth-tab{flex:1;padding:10px;text-align:center;cursor:pointer;border-radius:6px;font-size:14px;font-weight:500;color:var(--text-secondary);transition:all .2s;}
+.auth-tab.active{background:var(--accent);color:#fff;}
+.form-group{margin-bottom:16px;}
+.form-label{font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;font-weight:500;}
+.form-input{width:100%;padding:13px 16px;background:var(--bg-input);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:14px;font-family:inherit;transition:border-color .2s;outline:none;}
+.form-input:focus{border-color:var(--accent);}
+.form-input::placeholder{color:var(--text-muted);}
+.btn{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;margin-top:8px;}
+.btn:hover{background:var(--accent-hover);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn-danger{background:var(--danger);}
+.btn-danger:hover{background:#f44336;}
+.btn-sm{width:auto;padding:8px 16px;font-size:13px;margin-top:0;}
+.auth-error{background:rgba(229,57,53,.15);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:#ef5350;margin-bottom:14px;display:none;}
+.auth-info{background:rgba(82,136,193,.15);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--accent);margin-bottom:14px;display:none;}
+.loading-spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── APP ── */
+#appScreen{flex-direction:row;}
+.sidebar{width:var(--sidebar-width);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;flex-shrink:0;}
+.sidebar-header{padding:16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);}
+.sidebar-logo{font-size:20px;font-weight:700;color:var(--accent);flex:1;}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.icon-btn:hover{background:var(--bg-primary);color:var(--text-primary);}
+.search-box{padding:10px 14px;border-bottom:1px solid var(--border);}
+.search-wrap{position:relative;}
+.search-input{width:100%;padding:10px 14px 10px 38px;background:var(--bg-primary);border:none;border-radius:20px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-secondary);font-size:15px;pointer-events:none;}
+.chat-list{flex:1;overflow-y:auto;}
+.chat-list::-webkit-scrollbar{width:4px;}
+.chat-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.chat-item{display:flex;align-items:center;padding:12px 16px;gap:12px;cursor:pointer;transition:background .15s;}
+.chat-item:hover{background:var(--bg-primary);}
+.chat-item.active{background:var(--accent-light);}
+.chat-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex-shrink:0;position:relative;overflow:hidden;}
+.chat-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.online-dot{position:absolute;bottom:2px;right:2px;width:11px;height:11px;background:var(--online);border-radius:50%;border:2px solid var(--bg-secondary);}
+.chat-info{flex:1;min-width:0;}
+.chat-name{font-size:15px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:6px;}
+.chat-preview{font-size:13px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.chat-time{font-size:12px;color:var(--text-secondary);}
+.chat-badge{background:var(--accent);color:#fff;border-radius:10px;font-size:11px;font-weight:600;padding:2px 7px;min-width:20px;text-align:center;}
+.verified-badge{color:var(--accent);font-size:14px;}
+.type-badge{font-size:11px;padding:2px 7px;border-radius:8px;font-weight:500;}
+.type-badge.group{background:rgba(82,136,193,.2);color:var(--accent);}
+.type-badge.channel{background:rgba(255,152,0,.2);color:#ff9800;}
+.type-badge.dev{background:rgba(255,215,0,.2);color:var(--gold);}
+
+/* ── CHAT MAIN ── */
+.chat-main{flex:1;display:flex;flex-direction:column;height:100vh;background:var(--bg-primary);}
+.chat-welcome{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:var(--text-secondary);}
+.chat-welcome .welcome-icon{font-size:80px;opacity:.3;}
+.chat-welcome h2{font-size:22px;color:var(--text-primary);opacity:.5;}
+.chat-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;background:var(--bg-secondary);}
+.chat-header-info{flex:1;cursor:pointer;}
+.chat-header-info:hover .header-name{color:var(--accent);}
+.header-name{font-size:16px;font-weight:600;}
+.header-status{font-size:12px;color:var(--text-secondary);}
+.header-actions{display:flex;gap:8px;}
+.messages-area{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:4px;}
+.messages-area::-webkit-scrollbar{width:4px;}
+.messages-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.msg-date-divider{text-align:center;margin:12px 0;font-size:12px;color:var(--text-secondary);}
+.msg-date-divider span{background:var(--bg-secondary);padding:4px 12px;border-radius:10px;border:1px solid var(--border);}
+.message{display:flex;gap:8px;max-width:70%;margin-bottom:2px;animation:msgIn .15s ease;}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.message.out{align-self:flex-end;flex-direction:row-reverse;}
+.message.in{align-self:flex-start;}
+.msg-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;align-self:flex-end;overflow:hidden;cursor:pointer;}
+.msg-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.msg-bubble{padding:10px 14px;border-radius:var(--radius-msg);position:relative;max-width:100%;word-break:break-word;}
+.message.out .msg-bubble{background:var(--message-out);border-bottom-right-radius:4px;}
+.message.in .msg-bubble{background:var(--message-in);border-bottom-left-radius:4px;}
+.msg-sender{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px;}
+.msg-text{font-size:14px;line-height:1.5;}
+.msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:4px;}
+.msg-time{font-size:11px;color:rgba(255,255,255,.5);}
+.msg-check{font-size:12px;color:var(--accent);}
+.msg-image{border-radius:var(--radius-sm);max-width:280px;max-height:300px;object-fit:cover;cursor:pointer;display:block;}
+.msg-gif{border-radius:var(--radius-sm);max-width:260px;}
+.msg-video{border-radius:var(--radius-sm);max-width:280px;display:block;}
+.msg-circle-video{width:200px;height:200px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);display:block;}
+.msg-file{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,.07);border-radius:10px;border:1px solid var(--border);cursor:pointer;min-width:200px;max-width:280px;transition:background .15s;}
+.msg-file:hover{background:rgba(255,255,255,.12);}
+.msg-file-icon{font-size:28px;flex-shrink:0;}
+.msg-file-info{flex:1;min-width:0;}
+.msg-file-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msg-file-size{font-size:11px;color:var(--text-secondary);margin-top:2px;}
+.msg-actions{position:absolute;top:-32px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:20px;padding:4px 8px;display:none;gap:4px;white-space:nowrap;}
+.message:hover .msg-actions{display:flex;}
+.msg-action-btn{background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:4px;transition:all .15s;}
+.msg-action-btn:hover{color:var(--text-primary);background:var(--bg-primary);}
+.message.out .msg-actions{right:0;}
+.message.in .msg-actions{left:0;}
+.msg-edited{font-size:10px;color:rgba(255,255,255,.4);margin-top:2px;}
+
+/* ── INPUT ── */
+.input-area{padding:12px 16px;border-top:1px solid var(--border);background:var(--bg-secondary);position:relative;}
+.input-row{display:flex;align-items:flex-end;gap:10px;}
+.msg-input{flex:1;padding:12px 16px;background:var(--bg-input);border:1.5px solid var(--border);border-radius:22px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;resize:none;max-height:120px;transition:border-color .2s;line-height:1.5;}
+.msg-input:focus{border-color:var(--accent);}
+.msg-input::placeholder{color:var(--text-muted);}
+.send-btn{width:44px;height:44px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.send-btn:hover{background:var(--accent-hover);transform:scale(1.05);}
+.media-picker{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:12px;position:absolute;bottom:80px;left:16px;z-index:50;display:none;gap:8px;flex-wrap:wrap;width:240px;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.media-picker.open{display:flex;}
+.media-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:var(--radius-sm);cursor:pointer;background:var(--bg-primary);width:calc(50% - 4px);transition:all .2s;border:1px solid var(--border);}
+.media-opt:hover{border-color:var(--accent);color:var(--accent);}
+.media-opt span:first-child{font-size:24px;}
+.media-opt span:last-child{font-size:11px;color:var(--text-secondary);}
+.edit-mode-bar{background:var(--accent-light);padding:8px 16px;display:none;align-items:center;gap:10px;border-top:1px solid var(--accent);font-size:13px;color:var(--accent);}
+.edit-mode-bar.active{display:flex;}
+.edit-cancel{margin-left:auto;background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:18px;}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg-secondary);border-radius:20px;border:1px solid var(--border);padding:28px;width:460px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:modalIn .2s ease;}
+.modal::-webkit-scrollbar{width:4px;}
+.modal::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal-header{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.modal-title{font-size:20px;font-weight:700;flex:1;}
+.modal-close{background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:22px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.modal-close:hover{background:var(--bg-primary);color:var(--text-primary);}
+.modal-tabs{display:flex;background:var(--bg-primary);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;}
+.modal-tab{flex:1;padding:9px;text-align:center;cursor:pointer;border-radius:6px;font-size:13px;font-weight:500;color:var(--text-secondary);transition:all .2s;}
+.modal-tab.active{background:var(--accent);color:#fff;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* ── PROFILE ── */
+.profile-banner{height:140px;border-radius:var(--radius) var(--radius) 0 0;background:linear-gradient(135deg,#1a3a5c,#2a5a8c);position:relative;margin:-28px -28px 20px;overflow:hidden;cursor:pointer;}
+.profile-banner img{width:100%;height:100%;object-fit:cover;}
+.profile-banner-overlay{position:absolute;inset:0;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:28px;}
+.profile-banner:hover .profile-banner-overlay{opacity:1;}
+.profile-avatar-wrap{position:relative;width:88px;height:88px;margin:-44px 0 16px 20px;}
+.profile-avatar{width:88px;height:88px;border-radius:50%;border:4px solid var(--bg-secondary);background:linear-gradient(135deg,var(--accent),#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;cursor:pointer;overflow:hidden;position:relative;}
+.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.profile-avatar-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:22px;}
+.profile-avatar:hover .profile-avatar-overlay{opacity:1;}
+.profile-username{font-size:22px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.profile-handle{font-size:14px;color:var(--accent);margin-bottom:16px;}
+.profile-bio{font-size:14px;color:var(--text-secondary);margin-bottom:20px;line-height:1.6;}
+.profile-section{margin-bottom:20px;}
+.profile-section-title{font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+.music-player{background:var(--bg-primary);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;gap:12px;}
+.music-thumb{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.music-info{flex:1;min-width:0;}
+.music-title{font-size:14px;font-weight:500;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.music-artist{font-size:12px;color:var(--text-secondary);}
+.music-play{width:36px;height:36px;border-radius:50%;background:var(--accent);border:none;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.music-play:hover{background:var(--accent-hover);}
+.music-remove{background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:16px;padding:4px;flex-shrink:0;}
+.music-remove:hover{color:var(--danger);}
+.gifts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.gift-item{background:var(--bg-primary);border-radius:var(--radius-sm);padding:12px 8px;text-align:center;border:1px solid var(--border);cursor:pointer;transition:all .2s;}
+.gift-item:hover{border-color:var(--gold);transform:translateY(-2px);}
+.gift-emoji{font-size:28px;display:block;margin-bottom:4px;}
+.gift-label{font-size:11px;color:var(--text-secondary);}
+
+/* ── SETTINGS ── */
+.settings-list{display:flex;flex-direction:column;gap:2px;}
+.settings-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
+.settings-item:hover{background:var(--bg-primary);}
+.settings-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.settings-label{font-size:15px;}
+.settings-value{font-size:13px;color:var(--text-secondary);margin-top:2px;}
+.toggle{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;margin-left:auto;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .2s;}
+.toggle.on::after{transform:translateX(20px);}
+
+/* ── NEW CHAT ── */
+.new-chat-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.new-chat-opt{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:20px;text-align:center;cursor:pointer;transition:all .2s;}
+.new-chat-opt:hover{border-color:var(--accent);background:var(--accent-light);}
+.new-chat-opt .opt-icon{font-size:32px;display:block;margin-bottom:8px;}
+.new-chat-opt .opt-label{font-size:14px;font-weight:500;}
+
+/* ── ADMIN ── */
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--bg-primary);border-radius:var(--radius-sm);padding:16px;text-align:center;border:1px solid var(--border);}
+.stat-number{font-size:24px;font-weight:700;color:var(--accent);}
+.stat-label{font-size:12px;color:var(--text-secondary);margin-top:4px;}
+.logs-table{width:100%;border-collapse:collapse;font-size:13px;}
+.logs-table th{text-align:left;padding:10px 12px;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);font-size:12px;text-transform:uppercase;letter-spacing:.5px;}
+.logs-table td{padding:10px 12px;border-bottom:1px solid rgba(43,61,83,.5);}
+.logs-table tr:hover td{background:var(--bg-primary);}
+.log-badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;}
+.log-badge.web{background:rgba(82,136,193,.2);color:var(--accent);}
+.gift-give-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+.giveable-gift{background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 10px;text-align:center;cursor:pointer;transition:all .2s;}
+.giveable-gift:hover{border-color:var(--gold);}
+.giveable-gift .ge{font-size:32px;display:block;margin-bottom:6px;}
+.giveable-gift .gn{font-size:13px;font-weight:500;}
+.giveable-gift .gr{font-size:11px;color:var(--gold);margin-top:2px;}
+.admin-section-title{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.7px;margin:20px 0 12px;}
+
+/* ── IMAGE VIEWER ── */
+.img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;display:none;align-items:center;justify-content:center;cursor:zoom-out;}
+.img-viewer.open{display:flex;}
+.img-viewer img{max-width:90vw;max-height:90vh;border-radius:var(--radius);}
+.img-viewer-close{position:absolute;top:20px;right:20px;font-size:32px;color:#fff;cursor:pointer;background:rgba(0,0,0,.5);border:none;border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;}
+
+/* ── NOTIFICATIONS ── */
+.notification{position:fixed;top:20px;right:20px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;z-index:300;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:notifIn .3s ease;max-width:320px;}
+@keyframes notifIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+.notif-text{font-size:14px;}
+
+/* ── PEOPLE SEARCH ── */
+.people-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
+.people-item:hover{background:var(--bg-primary);}
+
+.separator{height:1px;background:var(--border);margin:16px 0;}
+.hidden{display:none!important;}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+
+/* ── CALL OVERLAY ── */
+.call-overlay{position:fixed;inset:0;background:rgba(10,20,30,.95);z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(10px);}
+.call-overlay.open{display:flex;}
+.call-avatar-big{width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700;overflow:hidden;margin-bottom:20px;box-shadow:0 0 0 12px rgba(82,136,193,.15);}
+.call-avatar-big img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.call-name{font-size:26px;font-weight:700;margin-bottom:6px;}
+.call-status{font-size:15px;color:var(--text-secondary);margin-bottom:40px;}
+.call-actions{display:flex;gap:20px;align-items:center;}
+.call-btn{width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;transition:all .2s;}
+.call-btn:hover{transform:scale(1.1);}
+.call-btn.end{background:var(--danger);}
+.call-btn.mute{background:var(--bg-secondary);}
+.call-btn.mute.active{background:var(--danger);}
+.call-btn.speaker{background:var(--bg-secondary);}
+.call-btn.speaker.active{background:var(--accent);}
+.call-btn.screen{background:var(--bg-secondary);}
+.call-btn.screen.active{background:#7c3aed;}
+.call-timer{font-size:18px;font-weight:600;color:var(--accent);margin-bottom:20px;font-variant-numeric:tabular-nums;}
+.call-videos{display:flex;gap:16px;margin-bottom:30px;position:relative;}
+.call-video-wrap{position:relative;border-radius:16px;overflow:hidden;background:var(--bg-secondary);}
+.call-video-wrap.main{width:480px;height:270px;}
+.call-video-wrap.mini{width:160px;height:90px;position:absolute;bottom:-12px;right:-12px;border:2px solid var(--bg-primary);}
+.call-video-wrap video{width:100%;height:100%;object-fit:cover;display:block;}
+.call-video-label{position:absolute;bottom:6px;left:8px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:6px;}
+.call-screen-preview{width:480px;height:270px;border-radius:16px;overflow:hidden;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:14px;margin-bottom:16px;}
+.call-screen-preview video{width:100%;height:100%;object-fit:contain;}
+.incoming-call{position:fixed;bottom:24px;right:24px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:20px;padding:20px 24px;z-index:400;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:slideUp .3s ease;min-width:280px;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.incoming-call-info{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.incoming-call-actions{display:flex;gap:12px;}
+.ic-btn{flex:1;padding:10px;border:none;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;transition:all .2s;}
+.ic-btn.accept{background:var(--online);color:#fff;}
+.ic-btn.decline{background:var(--danger);color:#fff;}
+.ic-btn:hover{opacity:.85;}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authScreen" class="screen active">
+  <div class="auth-logo">💬</div>
+  <div class="auth-title">DanyaChat</div>
+  <div class="auth-subtitle">Next-generation messenger</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+    </div>
+    <div id="loginForm">
+      <div class="auth-error" id="loginError"></div>
+      <div class="auth-info" id="loginInfo"></div>
+      <div class="form-group">
+        <label class="form-label">Login (@username)</label>
+        <input class="form-input" id="loginUser" placeholder="@username" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="loginPass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="auth-error" id="regError"></div>
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="form-input" id="regName" placeholder="Your name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Login (@username)</label>
+        <input class="form-input" id="regUser" placeholder="@username (latin only)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="regPass" type="password" placeholder="At least 6 characters">
+      </div>
+      <button class="btn" id="regBtn" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-logo">💬 DanyaChat</span>
+      <button class="icon-btn" onclick="openModal('profileModal')" title="Profile">👤</button>
+      <button class="icon-btn" onclick="openModal('settingsModal')" title="Settings">⚙️</button>
+      <button class="icon-btn" onclick="openModal('findPeopleModal')" title="Find people">🔎</button>
+      <button class="icon-btn" onclick="openModal('newChatModal')" title="New chat">✏️</button>
+    </div>
+    <div class="search-box">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="chatSearchInput" placeholder="Search chats..." oninput="filterChats(this.value)">
+      </div>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+  </div>
+  <div class="chat-main" id="chatMain">
+    <div class="chat-welcome">
+      <div class="welcome-icon">💬</div>
+      <h2>Select a chat</h2>
+      <p>or find people via 🔎</p>
+    </div>
+  </div>
+</div>
+
+<!-- IMAGE VIEWER -->
+<div class="img-viewer" id="imgViewer" onclick="closeImgViewer()">
+  <button class="img-viewer-close">✕</button>
+  <img id="imgViewerImg" src="">
+</div>
+
+<!-- CALL OVERLAY -->
+<div class="call-overlay" id="callOverlay">
+  <div id="callScreenWrap" style="display:none;" class="call-screen-preview"><video id="screenShareVideo" autoplay></video></div>
+  <div class="call-videos" id="callVideos" style="display:none;">
+    <div class="call-video-wrap main"><video id="remoteVideo" autoplay playsinline></video><span class="call-video-label" id="remoteLabel">Remote</span></div>
+    <div class="call-video-wrap mini"><video id="localVideo" autoplay playsinline muted></video><span class="call-video-label">You</span></div>
+  </div>
+  <div class="call-avatar-big" id="callAvatarBig">?</div>
+  <div class="call-name" id="callName">...</div>
+  <div class="call-status" id="callStatus">Calling...</div>
+  <div class="call-timer hidden" id="callTimer">0:00</div>
+  <div class="call-actions">
+    <button class="call-btn mute" id="muteBtn" onclick="toggleMute()" title="Mute">🎤</button>
+    <button class="call-btn end" onclick="endCall()" title="End call">📵</button>
+    <button class="call-btn speaker" id="speakerBtn" onclick="toggleSpeaker()" title="Speaker">🔊</button>
+    <button class="call-btn screen" id="screenBtn" onclick="toggleScreenShare()" title="Screen share">🖥️</button>
+  </div>
+</div>
+
+<!-- INCOMING CALL -->
+<div class="incoming-call" id="incomingCall" style="display:none;">
+  <div class="incoming-call-info">
+    <div class="chat-avatar" style="width:44px;height:44px;font-size:18px;" id="incomingAvatar">?</div>
+    <div>
+      <div style="font-weight:600;font-size:15px;" id="incomingName">Someone</div>
+      <div style="font-size:13px;color:var(--text-secondary);">📞 Incoming call...</div>
+    </div>
+  </div>
+  <div class="incoming-call-actions">
+    <button class="ic-btn decline" onclick="declineCall()">✕ Decline</button>
+    <button class="ic-btn accept" onclick="acceptCall()">✓ Accept</button>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal" style="padding:0;overflow:hidden;">
+    <div class="profile-banner" id="profileBanner" onclick="triggerFileInput('bannerInput')">
+      <div class="profile-banner-overlay">📷 Change banner</div>
+    </div>
+    <input type="file" id="bannerInput" class="hidden" accept="image/*" onchange="uploadBanner(this)">
+    <div style="padding:0 28px 28px;">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="profileAvatarDiv" onclick="triggerFileInput('avatarInput')">
+          <span id="profileAvatarText">?</span>
+          <div class="profile-avatar-overlay">📷</div>
+        </div>
+      </div>
+      <input type="file" id="avatarInput" class="hidden" accept="image/*,image/gif" onchange="uploadAvatar(this)">
+      <div class="profile-username" id="profileUsername"></div>
+      <div class="profile-handle" id="profileHandle"></div>
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input class="form-input" id="editName" placeholder="Name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        <textarea class="form-input" id="editBio" rows="2" placeholder="Tell about yourself..." style="resize:none;"></textarea>
+      </div>
+      <button class="btn btn-sm" onclick="saveProfile()">💾 Save</button>
+      <div class="separator"></div>
+      <div class="profile-section">
+        <div class="profile-section-title">🎵 Profile Music</div>
+        <div id="musicPlayerWrap"></div>
+        <input type="file" id="musicInput" class="hidden" accept="audio/*" onchange="uploadMusic(this)">
+        <button class="btn btn-sm" onclick="triggerFileInput('musicInput')" style="margin-top:10px;">➕ Add music</button>
+      </div>
+      <div class="profile-section">
+        <div class="profile-section-title">🎁 My Gifts</div>
+        <div class="gifts-grid" id="myGiftsGrid"></div>
+      </div>
+      <div class="separator"></div>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">🚪 Sign Out</button>
+      <button class="btn btn-sm" style="background:transparent;border:1px solid var(--border);margin-top:8px;" onclick="closeModal('profileModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-size:22px;">⚙️</span>
+      <span class="modal-title">Settings</span>
+      <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="settings-list">
+      <div class="settings-item">
+        <div class="settings-icon" style="background:rgba(77,205,94,.2);">🌙</div>
+        <div><div class="settings-label">Dark theme</div><div class="settings-value" id="themeValue">Dark</div></div>
+        <div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div>
+      </div>
+      <div class="settings-item" onclick="deleteAccount()">
+        <div class="settings-icon" style="background:rgba(229,57,53,.2);">🗑️</div>
+        <div><div class="settings-label">Delete account</div><div class="settings-value" style="color:var(--danger);">Irreversible action</div></div>
+      </div>
+    </div>
+    <div style="margin-top:20px;padding:14px;background:var(--bg-primary);border-radius:var(--radius-sm);font-size:12px;color:var(--text-secondary);text-align:center;">
+      DanyaChat v2.0 · Firebase · Made with ❤️
+    </div>
+  </div>
+</div>
+
+<!-- NEW CHAT MODAL -->
+<div class="modal-overlay" id="newChatModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ New Chat</span>
+      <button class="modal-close" onclick="closeModal('newChatModal')">✕</button>
+    </div>
+    <div class="new-chat-options">
+      <div class="new-chat-opt" onclick="openCreateForm('private')"><span class="opt-icon">👤</span><span class="opt-label">Private Chat</span></div>
+      <div class="new-chat-opt" onclick="openCreateForm('group')"><span class="opt-icon">👥</span><span class="opt-label">Group</span></div>
+      <div class="new-chat-opt" onclick="openCreateForm('channel')"><span class="opt-icon">📢</span><span class="opt-label">Channel</span></div>
+      <div class="new-chat-opt" onclick="openCreateForm('saved')"><span class="opt-icon">🔖</span><span class="opt-label">Saved</span></div>
+    </div>
+    <div id="createForm" style="display:none;">
+      <div class="form-group">
+        <label class="form-label" id="createFormLabel">Name</label>
+        <input class="form-input" id="createName" placeholder="Enter...">
+      </div>
+      <button class="btn" onclick="createNewChat()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIND PEOPLE MODAL -->
+<div class="modal-overlay" id="findPeopleModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-size:22px;">🔎</span>
+      <span class="modal-title">Find People</span>
+      <button class="modal-close" onclick="closeModal('findPeopleModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Search by username or name</label>
+      <input class="form-input" id="peopleSearchInput" placeholder="@username or name..." oninput="searchPeople(this.value)">
+    </div>
+    <div id="peopleSearchResults"></div>
+  </div>
+</div>
+
+<!-- VIEW PROFILE MODAL -->
+<div class="modal-overlay" id="viewProfileModal">
+  <div class="modal" style="padding:0;overflow:hidden;">
+    <div class="profile-banner" id="viewBanner" style="cursor:default;"><div class="profile-banner-overlay" style="display:none;"></div></div>
+    <div style="padding:0 28px 28px;">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="viewAvatar" style="cursor:default;"><span id="viewAvatarText">?</span></div>
+      </div>
+      <div class="profile-username" id="viewUsername"></div>
+      <div class="profile-handle" id="viewHandle"></div>
+      <div class="profile-bio" id="viewBio"></div>
+      <div class="profile-section">
+        <div class="profile-section-title">🎁 Gifts</div>
+        <div class="gifts-grid" id="viewGifts"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="viewStartChatBtn" onclick="startChatFromProfile()">💬 Message</button>
+        <button class="btn btn-sm" id="viewCallBtn" onclick="callFromProfile()" style="background:var(--online);">📞 Call</button>
+      </div>
+      <button class="btn btn-sm" style="background:transparent;border:1px solid var(--border);margin-top:8px;" onclick="closeModal('viewProfileModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN MODAL -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal" style="width:700px;">
+    <div class="modal-header">
+      <span style="font-size:22px;">👑</span>
+      <span class="modal-title">Dev Panel</span>
+      <button class="modal-close" onclick="closeModal('adminModal')">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchAdminTab('logs')">📋 Logs</div>
+      <div class="modal-tab" onclick="switchAdminTab('gifts')">🎁 Gifts</div>
+      <div class="modal-tab" onclick="switchAdminTab('users')">👥 Users</div>
+    </div>
+    <div class="tab-content active" id="adminTab-logs">
+      <div class="admin-stats">
+        <div class="stat-card"><div class="stat-number" id="statUsers">0</div><div class="stat-label">Users</div></div>
+        <div class="stat-card"><div class="stat-number" id="statLogins">0</div><div class="stat-label">Logins</div></div>
+        <div class="stat-card"><div class="stat-number" id="statMessages">0</div><div class="stat-label">Messages</div></div>
+      </div>
+      <div class="admin-section-title">Login Logs</div>
+      <div style="overflow-x:auto;"><table class="logs-table"><thead><tr><th>Time</th><th>Username</th><th>Browser</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+    </div>
+    <div class="tab-content" id="adminTab-gifts">
+      <div class="admin-section-title">Recipient</div>
+      <input class="form-input" id="giftTarget" placeholder="@username">
+      <div class="admin-section-title">Gift</div>
+      <div class="gift-give-grid" id="giftGiveGrid"></div>
+      <button class="btn" style="margin-top:16px;" onclick="adminGiveGift()">🎁 Send Gift</button>
+    </div>
+    <div class="tab-content" id="adminTab-users">
+      <div class="admin-section-title">All Users</div>
+      <table class="logs-table"><thead><tr><th>Username</th><th>Name</th><th>Registered</th></tr></thead><tbody id="usersBody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getDatabase, ref, set, get, push, update, remove,
+  onValue, onChildAdded, off, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDemo-ReplaceWithYourKey",
+  databaseURL: "https://danychat-8428b-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "danychat-8428b"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+const dbRef  = (path) => ref(db, path);
+const dbGet  = (path) => get(dbRef(path));
+const dbSet  = (path, val) => set(dbRef(path), val);
+const dbUpd  = (path, val) => update(dbRef(path), val);
+const dbPush = (path, val) => push(dbRef(path), val);
+const dbOn   = (path, cb) => { const r = dbRef(path); onValue(r, cb); return r; };
+
+let currentUser    = null;
+let activeChatId   = null;
+let editingMsgId   = null;
+let createChatType = null;
+let viewingUsername = null;
+let msgListener    = null;
+let chatListeners  = {};
+let isDark         = true;
+let selectedGift   = null;
+
+// ── CALL STATE ──
+let localStream      = null;
+let screenStream     = null;
+let peerConnection   = null;
+let callActive       = false;
+let callTimerInterval = null;
+let callSeconds      = 0;
+let isMuted          = false;
+let callPartnerUsername = null;
+let incomingCallData = null;
+let callSignalListener = null;
+
+// ═══════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('loginForm').style.display    = tab==='login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block' : 'none';
+}
+window.switchAuthTab = switchAuthTab;
+
+async function doLogin() {
+  const u   = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p   = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  const username = u.startsWith('@') ? u : '@'+u;
+  if (!username || username.length < 2) { showErr(err,'Enter login'); return; }
+  if (!p) { showErr(err,'Enter password'); return; }
+  err.style.display = 'none';
+  btn.innerHTML = '<span class="loading-spinner"></span>Signing in...';
+  btn.disabled = true;
+  try {
+    const snap = await dbGet('users/'+encodeKey(username));
+    if (!snap.exists()) { showErr(err,'User not found'); return; }
+    const userData = snap.val();
+    if (userData.password !== p) { showErr(err,'Wrong password'); return; }
+    localStorage.setItem('dc_session', username);
+    await dbUpd('users/'+encodeKey(username), { lastSeen: Date.now() });
+    await loginUser(userData);
+  } catch(e) {
+    showErr(err, 'Connection error: '+e.message);
+  } finally {
+    btn.innerHTML = 'Sign In';
+    btn.disabled = false;
+  }
+}
+window.doLogin = doLogin;
+
+async function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const u    = document.getElementById('regUser').value.trim().toLowerCase().replace(/[^a-z0-9_@]/g,'');
+  const p    = document.getElementById('regPass').value;
+  const err  = document.getElementById('regError');
+  const btn  = document.getElementById('regBtn');
+  const username = u.startsWith('@') ? u : '@'+u;
+  if (!name)            { showErr(err,'Enter your name'); return; }
+  if (username.length < 3) { showErr(err,'Username must be at least 2 characters (latin)'); return; }
+  if (p.length < 6)     { showErr(err,'Password must be at least 6 characters'); return; }
+  err.style.display = 'none';
+  btn.innerHTML = '<span class="loading-spinner"></span>Registering...';
+  btn.disabled = true;
+  try {
+    const snap = await dbGet('users/'+encodeKey(username));
+    if (snap.exists()) { showErr(err,'This username is already taken'); return; }
+    const userData = {
+      name, username, password: p,
+      isDev: username === '@danya',
+      bio: '', avatar: null, banner: null, music: null, gifts: [],
+      registered: new Date().toLocaleDateString('en'),
+      lastSeen: Date.now()
+    };
+    await dbSet('users/'+encodeKey(username), userData);
+    localStorage.setItem('dc_session', username);
+    showNotification('✅ Account created!');
+    await loginUser(userData);
+  } catch(e) {
+    showErr(err,'Error: '+e.message);
+  } finally {
+    btn.innerHTML = 'Create Account';
+    btn.disabled = false;
+  }
+}
+window.doRegister = doRegister;
+
+async function loginUser(userData) {
+  currentUser = userData;
+  await dbPush('logs', {
+    username: userData.username,
+    time: new Date().toLocaleTimeString('en'),
+    device: navigator.userAgent.slice(0,60),
+    ts: Date.now()
+  });
+  document.getElementById('authScreen').classList.remove('active');
+  document.getElementById('appScreen').classList.add('active');
+
+  const savedKey = encodeKey(userData.username)+'_saved';
+  const savedSnap = await dbGet('chats/'+savedKey);
+  if (!savedSnap.exists()) {
+    await dbSet('chats/'+savedKey, {
+      id: savedKey, type:'saved', name:'🔖 Saved Messages', icon:'🔖',
+      members:{ [encodeKey(userData.username)]: true }, lastMsg:'', lastTime:'', unread:0
+    });
+  }
+  if (userData.isDev) {
+    showNotification('👑 Dev Panel available!');
+    const adminSnap = await dbGet('chats/__admin__');
+    if (!adminSnap.exists()) {
+      await dbSet('chats/__admin__', {
+        id:'__admin__', type:'admin', name:'👑 Dev Panel', icon:'👑',
+        members:{ [encodeKey(userData.username)]: true }, lastMsg:'', lastTime:'', unread:0
+      });
+    }
+  }
+  updateProfileModal();
+  listenChats();
+  listenCallSignals();
+}
+
+function doLogout() {
+  Object.values(chatListeners).forEach(r => off(r));
+  chatListeners = {};
+  if (msgListener) { off(msgListener); msgListener = null; }
+  if (callSignalListener) { off(callSignalListener); callSignalListener = null; }
+  endCall();
+  currentUser  = null;
+  activeChatId = null;
+  localStorage.removeItem('dc_session');
+  closeModal('profileModal');
+  document.getElementById('appScreen').classList.remove('active');
+  document.getElementById('authScreen').classList.add('active');
+  document.getElementById('chatList').innerHTML = '';
+  document.getElementById('chatMain').innerHTML = `<div class="chat-welcome"><div class="welcome-icon">💬</div><h2>Select a chat</h2><p>or find people via 🔎</p></div>`;
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  switchAuthTab('login');
+}
+window.doLogout = doLogout;
+
+async function tryAutoLogin() {
+  const saved = localStorage.getItem('dc_session');
+  if (!saved) return;
+  try {
+    const snap = await dbGet('users/'+encodeKey(saved));
+    if (snap.exists()) await loginUser(snap.val());
+    else localStorage.removeItem('dc_session');
+  } catch(e) { localStorage.removeItem('dc_session'); }
+}
+
+// ═══════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════
+function listenChats() {
+  const meKey = encodeKey(currentUser.username);
+  const chatsRef = dbRef('chats');
+  if (chatListeners['__all__']) off(chatListeners['__all__']);
+  chatListeners['__all__'] = chatsRef;
+  onValue(chatsRef, snap => {
+    const all = snap.val() || {};
+    const mine = Object.values(all).filter(c =>
+      c.members && (c.members[meKey] || (c.type==='admin' && currentUser.isDev))
+    );
+    renderSidebarFromData(mine, document.getElementById('chatSearchInput').value);
+  });
+}
+
+function renderSidebarFromData(chats, filter='') {
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  chats
+    .filter(c => c.name && c.name.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a,b) => (b.lastTs||0)-(a.lastTs||0))
+    .forEach(chat => {
+      const item = document.createElement('div');
+      item.className = 'chat-item'+(chat.id===activeChatId?' active':'');
+      item.onclick = () => openChat(chat.id);
+      let avatarHtml = '';
+      if (chat.type==='private') {
+        avatarHtml = `<div class="chat-avatar">${chat.otherAvatar?`<img src="${chat.otherAvatar}">`:(chat.name||'?').charAt(0).toUpperCase()}</div>`;
+      } else {
+        avatarHtml = `<div class="chat-avatar">${chat.icon||'💬'}</div>`;
+      }
+      const badge = chat.type==='group'?`<span class="type-badge group">Group</span>`:
+                    chat.type==='channel'?`<span class="type-badge channel">Channel</span>`:
+                    chat.type==='admin'?`<span class="type-badge dev">Dev</span>`:'';
+      item.innerHTML = `
+        ${avatarHtml}
+        <div class="chat-info">
+          <div class="chat-name">${escHtml(chat.name||'')} ${badge}</div>
+          <div class="chat-preview">${escHtml(chat.lastMsg||'No messages')}</div>
+        </div>
+        <div class="chat-meta">
+          <span class="chat-time">${chat.lastTime||''}</span>
+          ${(chat.unread||0)>0?`<span class="chat-badge">${chat.unread}</span>`:''}
+        </div>`;
+      list.appendChild(item);
+    });
+}
+
+function filterChats(v) {
+  const chatsRef = dbRef('chats');
+  get(chatsRef).then(snap => {
+    const all = snap.val() || {};
+    const meKey = encodeKey(currentUser.username);
+    const mine = Object.values(all).filter(c=>c.members&&(c.members[meKey]||(c.type==='admin'&&currentUser.isDev)));
+    renderSidebarFromData(mine, v);
+  });
+}
+window.filterChats = filterChats;
+
+// ═══════════════════════════════════════════════════
+//  CHAT OPEN
+// ═══════════════════════════════════════════════════
+async function openChat(chatId) {
+  activeChatId = chatId;
+  await dbUpd('chats/'+chatId, { unread: 0 });
+  const snap = await dbGet('chats/'+chatId);
+  if (!snap.exists()) return;
+  const chat = snap.val();
+  if (chat.type === 'admin') { openAdminPanel(); return; }
+
+  const main = document.getElementById('chatMain');
+  const canSend = chat.type!=='channel' || currentUser.isDev;
+  const isPrivate = chat.type === 'private';
+
+  main.innerHTML = `
+    <div class="chat-header">
+      <div class="chat-avatar" style="width:40px;height:40px;font-size:18px;cursor:pointer;" onclick="openChatProfile('${chatId}')">
+        ${chat.otherAvatar?`<img src="${chat.otherAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:(chat.icon||'💬')}
+      </div>
+      <div class="chat-header-info" onclick="openChatProfile('${chatId}')">
+        <div class="header-name">${escHtml(chat.name||'')}</div>
+        <div class="header-status" id="chatStatus">${
+          chat.type==='private'?'🔘 Offline':
+          chat.type==='group'?'Group':
+          chat.type==='channel'?'Channel':'Saved'
+        }</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn">🔍</button>
+        ${isPrivate ? `<button class="icon-btn" onclick="startCallFromChat()" title="Voice call">📞</button>` : ''}
+        <button class="icon-btn" onclick="showChatMenu('${chatId}')">⋮</button>
+      </div>
+    </div>
+    <div class="messages-area" id="messagesArea"><div style="text-align:center;padding:40px;color:var(--text-secondary);font-size:13px;"><span class="loading-spinner"></span>Loading...</div></div>
+    <div class="edit-mode-bar" id="editModeBar">✏️ Editing <button class="edit-cancel" onclick="cancelEdit()">✕</button></div>
+    ${canSend ? `
+    <div class="input-area">
+      <div class="media-picker" id="mediaPicker">
+        <div class="media-opt" onclick="triggerFileInput('photoInput')"><span>📷</span><span>Photo</span></div>
+        <div class="media-opt" onclick="triggerFileInput('videoInput')"><span>🎥</span><span>Video</span></div>
+        <div class="media-opt" onclick="triggerFileInput('gifInput')"><span>🎞</span><span>GIF</span></div>
+        <div class="media-opt" onclick="triggerFileInput('fileInput')"><span>📁</span><span>File</span></div>
+        <div class="media-opt" onclick="startCircleRec()"><span>⭕</span><span>Circle</span></div>
+      </div>
+      <input type="file" id="photoInput" class="hidden" accept="image/png,image/jpeg,image/webp" onchange="sendMedia(this,'image')">
+      <input type="file" id="gifInput"   class="hidden" accept="image/gif" onchange="sendMedia(this,'gif')">
+      <input type="file" id="videoInput" class="hidden" accept="video/*"   onchange="sendMedia(this,'video')">
+      <input type="file" id="fileInput"  class="hidden" onchange="sendFile(this)">
+      <div class="input-row">
+        <button class="icon-btn" onclick="toggleMediaPicker()">📎</button>
+        <textarea class="msg-input" id="msgInput" placeholder="Message..." rows="1"
+          onkeydown="handleMsgKey(event)"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>` : `<div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:13px;border-top:1px solid var(--border);background:var(--bg-secondary);">📢 Only admins can post in this channel</div>`}
+  `;
+
+  if (chat.type==='private' && chat.otherUsername) {
+    const otherKey = encodeKey(chat.otherUsername);
+    dbOn('users/'+otherKey+'/lastSeen', snap2 => {
+      const ts = snap2.val();
+      const el = document.getElementById('chatStatus');
+      if (!el || !ts) return;
+      const diff = Date.now() - ts;
+      el.textContent = diff < 60000 ? '🟢 Online' : '🔘 Offline';
+    });
+  }
+
+  if (msgListener) { off(msgListener); msgListener = null; }
+  const msgsRef = dbRef('messages/'+chatId);
+  msgListener = msgsRef;
+  onValue(msgsRef, snap2 => {
+    const area = document.getElementById('messagesArea');
+    if (!area) return;
+    const msgs = snap2.val();
+    area.innerHTML = '';
+    if (!msgs) {
+      area.innerHTML = `<div style="text-align:center;color:var(--text-secondary);font-size:13px;padding:40px;">No messages yet. Be first! 👋</div>`;
+      return;
+    }
+    let lastDate = '';
+    Object.values(msgs).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(msg => {
+      const d = msg.date || new Date().toLocaleDateString('en');
+      if (d !== lastDate) {
+        lastDate = d;
+        const div = document.createElement('div');
+        div.className = 'msg-date-divider';
+        div.innerHTML = `<span>${d}</span>`;
+        area.appendChild(div);
+      }
+      area.appendChild(buildMsgEl(msg, chatId));
+    });
+    scrollBottom();
+  });
+
+  // Store other username for calls
+  window._activeChatOtherUsername = chat.otherUsername || null;
+}
+window.openChat = openChat;
+
+// ── start call from chat header ──
+async function startCallFromChat() {
+  const partner = window._activeChatOtherUsername;
+  if (!partner) { showNotification('❌ Cannot call this chat'); return; }
+  await initiateCall(partner);
+}
+window.startCallFromChat = startCallFromChat;
+
+// ═══════════════════════════════════════════════════
+//  MESSAGES
+// ═══════════════════════════════════════════════════
+function buildMsgEl(msg, chatId) {
+  const isOut = msg.from === currentUser.username;
+  const el = document.createElement('div');
+  el.className = `message ${isOut?'out':'in'}`;
+  el.dataset.msgId = msg.id;
+  let content = '';
+  if (msg.type==='text')   content = `<div class="msg-text">${escHtml(msg.text)}</div>`;
+  else if (msg.type==='image') content = `<img class="msg-image" src="${msg.url}" onclick="openImgViewer('${msg.url}')">`;
+  else if (msg.type==='gif')   content = `<img class="msg-gif" src="${msg.url}">`;
+  else if (msg.type==='video') content = `<video class="msg-video" controls src="${msg.url}"></video>`;
+  else if (msg.type==='circle')content = `<video class="msg-circle-video" controls src="${msg.url}"></video>`;
+  else if (msg.type==='file')  content = `<div class="msg-file" onclick="downloadFile('${msg.url}','${msg.fileName}')"><span class="msg-file-icon">${fileIcon(msg.fileName)}</span><div class="msg-file-info"><div class="msg-file-name">${escHtml(msg.fileName||'File')}</div><div class="msg-file-size">${msg.fileSize||''} · Tap to download</div></div></div>`;
+  else if (msg.type==='gift')  content = `<div style="display:flex;align-items:center;gap:10px;padding:4px;background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(255,152,0,.1));border-radius:8px;border:1px solid rgba(255,215,0,.3);"><span style="font-size:36px;">${msg.emoji}</span><div><div style="font-size:13px;font-weight:600;color:var(--gold);">${escHtml(msg.giftName)}</div><div style="font-size:11px;color:var(--text-secondary);">🎁 NFT Gift</div></div></div>`;
+  const actions = isOut ? `
+    <div class="msg-actions">
+      ${msg.type==='text'?`<button class="msg-action-btn" onclick="editMsg('${chatId}','${msg.id}')">✏️</button>`:''}
+      <button class="msg-action-btn" onclick="deleteMsg('${chatId}','${msg.id}')">🗑️</button>
+    </div>` : `<div class="msg-actions"></div>`;
+  el.innerHTML = `
+    ${!isOut?`<div class="msg-avatar" onclick="openUserProfile('${msg.from}')">${msg.fromAvatar?`<img src="${msg.fromAvatar}">`:(msg.from||'?').replace('@','').charAt(0).toUpperCase()}</div>`:''}
+    <div class="msg-bubble">
+      ${actions}
+      ${!isOut&&msg.fromName?`<div class="msg-sender">${escHtml(msg.fromName)}</div>`:''}
+      ${content}
+      ${msg.edited?'<div class="msg-edited">edited</div>':''}
+      <div class="msg-meta">
+        <span class="msg-time">${msg.time||''}</span>
+        ${isOut?'<span class="msg-check">✓✓</span>':''}
+      </div>
+    </div>`;
+  return el;
+}
+
+function fileIcon(name) {
+  if (!name) return '📄';
+  const ext = (name.split('.').pop()||'').toLowerCase();
+  if (['pdf'].includes(ext)) return '📕';
+  if (['doc','docx'].includes(ext)) return '📘';
+  if (['xls','xlsx','csv'].includes(ext)) return '📗';
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return '🗜️';
+  if (['mp3','wav','ogg','flac'].includes(ext)) return '🎵';
+  if (['mp4','mov','avi','mkv'].includes(ext)) return '🎬';
+  if (['jpg','jpeg','png','gif','webp','svg'].includes(ext)) return '🖼️';
+  if (['js','ts','py','java','c','cpp','cs','go','html','css','json'].includes(ext)) return '💻';
+  return '📄';
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return bytes+'B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+
+function downloadFile(url, name) {
+  const a = document.createElement('a');
+  a.href = url; a.download = name || 'file'; a.click();
+}
+window.downloadFile = downloadFile;
+
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  if (editingMsgId) {
+    await dbUpd('messages/'+activeChatId+'/'+editingMsgId, { text, edited: true });
+    await dbUpd('chats/'+activeChatId, { lastMsg: text });
+    cancelEdit(); return;
+  }
+  const msgId = 'msg_'+Date.now();
+  const snap = await dbGet('users/'+encodeKey(currentUser.username));
+  const me = snap.exists() ? snap.val() : currentUser;
+  const msg = {
+    id: msgId, from: currentUser.username, fromName: me.name||currentUser.name,
+    fromAvatar: me.avatar||null, text, type: 'text',
+    time: now(), date: new Date().toLocaleDateString('en'), ts: Date.now()
+  };
+  await dbSet('messages/'+activeChatId+'/'+msgId, msg);
+  await dbUpd('chats/'+activeChatId, { lastMsg: text, lastTime: now(), lastTs: Date.now() });
+  const cntSnap = await dbGet('stats/messages');
+  await dbSet('stats/messages', (cntSnap.val()||0)+1);
+  input.value = '';
+  input.style.height = 'auto';
+}
+window.sendMessage = sendMessage;
+
+async function sendMedia(input, type) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const msgId = 'msg_'+Date.now();
+  const labels = {image:'📷 Photo',gif:'🎞 GIF',video:'🎥 Video'};
+  const msg = {
+    id: msgId, from: currentUser.username, fromName: currentUser.name,
+    fromAvatar: currentUser.avatar||null, url, type,
+    time: now(), date: new Date().toLocaleDateString('en'), ts: Date.now()
+  };
+  await dbSet('messages/'+activeChatId+'/'+msgId, msg);
+  await dbUpd('chats/'+activeChatId, { lastMsg: labels[type]||'📎', lastTime: now(), lastTs: Date.now() });
+  input.value = '';
+  closeMediaPicker();
+}
+window.sendMedia = sendMedia;
+
+async function sendFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  closeMediaPicker();
+  showNotification('📎 Sending file...');
+  const url = URL.createObjectURL(file);
+  const msgId = 'msg_'+Date.now();
+  const msg = {
+    id: msgId, from: currentUser.username, fromName: currentUser.name,
+    fromAvatar: currentUser.avatar||null,
+    url, type: 'file',
+    fileName: file.name,
+    fileSize: formatBytes(file.size),
+    time: now(), date: new Date().toLocaleDateString('en'), ts: Date.now()
+  };
+  await dbSet('messages/'+activeChatId+'/'+msgId, msg);
+  await dbUpd('chats/'+activeChatId, { lastMsg: '📁 '+file.name, lastTime: now(), lastTs: Date.now() });
+  input.value = '';
+  showNotification('✅ File sent!');
+}
+window.sendFile = sendFile;
+
+function startCircleRec() {
+  closeMediaPicker();
+  showNotification('⭕ Select a video file');
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='video/*';
+  inp.onchange = async () => {
+    const url = URL.createObjectURL(inp.files[0]);
+    const msgId = 'msg_'+Date.now();
+    const msg = { id:msgId, from:currentUser.username, fromName:currentUser.name, fromAvatar:currentUser.avatar||null, url, type:'circle', time:now(), date:new Date().toLocaleDateString('en'), ts:Date.now() };
+    await dbSet('messages/'+activeChatId+'/'+msgId, msg);
+    await dbUpd('chats/'+activeChatId, { lastMsg:'⭕ Circle video', lastTime:now(), lastTs:Date.now() });
+  };
+  inp.click();
+}
+window.startCircleRec = startCircleRec;
+
+function editMsg(chatId, msgId) {
+  editingMsgId = msgId;
+  dbGet('messages/'+chatId+'/'+msgId).then(snap => {
+    if (!snap.exists()) return;
+    const msg = snap.val();
+    const input = document.getElementById('msgInput');
+    if (input) { input.value = msg.text; input.focus(); }
+    document.getElementById('editModeBar').classList.add('active');
+  });
+}
+window.editMsg = editMsg;
+
+function cancelEdit() {
+  editingMsgId = null;
+  const input = document.getElementById('msgInput');
+  if (input) input.value = '';
+  const bar = document.getElementById('editModeBar');
+  if (bar) bar.classList.remove('active');
+}
+window.cancelEdit = cancelEdit;
+
+async function deleteMsg(chatId, msgId) {
+  await remove(dbRef('messages/'+chatId+'/'+msgId));
+}
+window.deleteMsg = deleteMsg;
+
+function handleMsgKey(e) {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+window.handleMsgKey = handleMsgKey;
+
+function toggleMediaPicker() {
+  document.getElementById('mediaPicker')?.classList.toggle('open');
+}
+window.toggleMediaPicker = toggleMediaPicker;
+function closeMediaPicker() { document.getElementById('mediaPicker')?.classList.remove('open'); }
+
+document.addEventListener('click', e => {
+  const p = document.getElementById('mediaPicker');
+  if (p && !p.contains(e.target) && !e.target.closest('[onclick*="toggleMediaPicker"]')) p.classList.remove('open');
+});
+
+function scrollBottom() {
+  const area = document.getElementById('messagesArea');
+  if (area) setTimeout(()=>area.scrollTop=area.scrollHeight, 60);
+}
+
+// ═══════════════════════════════════════════════════
+//  PROFILE
+// ═══════════════════════════════════════════════════
+function updateProfileModal() {
+  const u = currentUser;
+  document.getElementById('profileUsername').innerHTML = `${escHtml(u.name||'')} ${u.isDev?'<span class="verified-badge">✓</span>':''}`;
+  document.getElementById('profileHandle').textContent = u.username;
+  document.getElementById('editName').value = u.name||'';
+  document.getElementById('editBio').value  = u.bio||'';
+  const bannerEl = document.getElementById('profileBanner');
+  if (u.banner) {
+    bannerEl.style.background='none';
+    bannerEl.innerHTML = `<img src="${u.banner}"><div class="profile-banner-overlay">📷 Change banner</div>`;
+  } else {
+    bannerEl.style.background='';
+    bannerEl.innerHTML = `<div class="profile-banner-overlay">📷 Change banner</div>`;
+  }
+  const avEl = document.getElementById('profileAvatarDiv');
+  if (u.avatar) {
+    avEl.innerHTML = `<img src="${u.avatar}"><div class="profile-avatar-overlay">📷</div>`;
+  } else {
+    avEl.innerHTML = `<span id="profileAvatarText">${(u.name||'?').charAt(0).toUpperCase()}</span><div class="profile-avatar-overlay">📷</div>`;
+  }
+  renderMusicPlayer();
+  renderMyGifts();
+}
+window.updateProfileModal = updateProfileModal;
+
+async function saveProfile() {
+  currentUser.name = document.getElementById('editName').value.trim() || currentUser.name;
+  currentUser.bio  = document.getElementById('editBio').value.trim();
+  await dbUpd('users/'+encodeKey(currentUser.username), { name: currentUser.name, bio: currentUser.bio });
+  showNotification('✅ Profile saved!');
+  updateProfileModal();
+}
+window.saveProfile = saveProfile;
+
+function uploadAvatar(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    currentUser.avatar = e.target.result;
+    await dbUpd('users/'+encodeKey(currentUser.username), { avatar: e.target.result });
+    updateProfileModal(); showNotification('✅ Avatar updated!');
+  };
+  reader.readAsDataURL(file);
+}
+window.uploadAvatar = uploadAvatar;
+
+function uploadBanner(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    currentUser.banner = e.target.result;
+    await dbUpd('users/'+encodeKey(currentUser.username), { banner: e.target.result });
+    updateProfileModal(); showNotification('✅ Banner updated!');
+  };
+  reader.readAsDataURL(file);
+}
+window.uploadBanner = uploadBanner;
+
+function uploadMusic(input) {
+  const file = input.files[0]; if (!file) return;
+  currentUser.music = { url: URL.createObjectURL(file), name: file.name.replace(/\.[^.]+$/,''), artist:'My track' };
+  renderMusicPlayer(); showNotification('🎵 Music added!');
+}
+window.uploadMusic = uploadMusic;
+
+function renderMusicPlayer() {
+  const wrap = document.getElementById('musicPlayerWrap'); if (!wrap) return;
+  if (!currentUser.music) { wrap.innerHTML=`<div style="color:var(--text-secondary);font-size:13px;">No music added</div>`; return; }
+  const m = currentUser.music;
+  wrap.innerHTML = `<div class="music-player"><div class="music-thumb">🎵</div><div class="music-info"><div class="music-title">${escHtml(m.name)}</div><div class="music-artist">${escHtml(m.artist)}</div></div><button class="music-play" onclick="toggleMusicPlay(this)">▶</button><button class="music-remove" onclick="removeMusic()">✕</button></div><audio id="profileAudio" src="${m.url}" style="display:none;"></audio>`;
+}
+let audioPlaying=false;
+function toggleMusicPlay(btn) {
+  const audio=document.getElementById('profileAudio'); if(!audio) return;
+  if(audioPlaying){audio.pause();btn.textContent='▶';audioPlaying=false;}
+  else{audio.play();btn.textContent='⏸';audioPlaying=true;}
+}
+window.toggleMusicPlay=toggleMusicPlay;
+function removeMusic(){currentUser.music=null;renderMusicPlayer();showNotification('🗑️ Music removed');}
+window.removeMusic=removeMusic;
+
+function renderMyGifts() {
+  const g=document.getElementById('myGiftsGrid'); if(!g) return;
+  const gifts=currentUser.gifts||[];
+  g.innerHTML = gifts.length ? gifts.map(x=>`<div class="gift-item"><span class="gift-emoji">${x}</span><span class="gift-label">NFT</span></div>`).join('') : `<span style="color:var(--text-secondary);font-size:13px;">No gifts yet</span>`;
+}
+
+// ═══════════════════════════════════════════════════
+//  PEOPLE SEARCH
+// ═══════════════════════════════════════════════════
+async function searchPeople(query) {
+  const results = document.getElementById('peopleSearchResults');
+  const q = query.trim().toLowerCase();
+  if (!q) { results.innerHTML=''; return; }
+  results.innerHTML = `<div style="color:var(--text-secondary);font-size:13px;padding:10px;"><span class="loading-spinner"></span>Searching...</div>`;
+  try {
+    const snap = await dbGet('users');
+    if (!snap.exists()) { results.innerHTML=`<div style="color:var(--text-secondary);font-size:13px;padding:10px;">Nobody found</div>`; return; }
+    const allUsers = Object.values(snap.val());
+    const matches = allUsers.filter(u =>
+      u.username !== currentUser.username &&
+      (u.username.toLowerCase().includes(q) || (u.name||'').toLowerCase().includes(q))
+    );
+    if (matches.length===0) {
+      results.innerHTML=`<div style="color:var(--text-secondary);font-size:13px;padding:10px;">Nobody found for "<b>${escHtml(query)}</b>"</div>`;
+      return;
+    }
+    results.innerHTML = matches.map(u => `
+      <div class="people-item" onclick="startChatWithUser('${u.username}')">
+        <div class="chat-avatar" style="width:44px;height:44px;font-size:18px;flex-shrink:0;">
+          ${u.avatar?`<img src="${u.avatar}">`:(u.name||'?').charAt(0).toUpperCase()}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">${escHtml(u.name||'')} ${u.isDev?'<span class="verified-badge">✓</span>':''}</div>
+          <div style="font-size:12px;color:var(--text-secondary);">${u.username}</div>
+          ${u.bio?`<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${escHtml(u.bio)}</div>`:''}
+        </div>
+        <button class="btn btn-sm" style="font-size:12px;">💬 Message</button>
+      </div>`).join('');
+  } catch(e) {
+    results.innerHTML=`<div style="color:var(--danger);font-size:13px;padding:10px;">Error: ${e.message}</div>`;
+  }
+}
+window.searchPeople = searchPeople;
+
+async function startChatWithUser(username) {
+  closeModal('findPeopleModal');
+  closeModal('viewProfileModal');
+  const snap = await dbGet('chats');
+  if (snap.exists()) {
+    const all = snap.val();
+    const existing = Object.values(all).find(c =>
+      c.type==='private' && c.members &&
+      c.members[encodeKey(currentUser.username)] &&
+      c.members[encodeKey(username)]
+    );
+    if (existing) { openChat(existing.id); return; }
+  }
+  const otherSnap = await dbGet('users/'+encodeKey(username));
+  if (!otherSnap.exists()) { showNotification('❌ User not found'); return; }
+  const other = otherSnap.val();
+  const chatId = 'priv_'+Date.now();
+  await dbSet('chats/'+chatId, {
+    id: chatId, type: 'private', name: other.name, icon: '👤',
+    otherUsername: username, otherAvatar: other.avatar||null,
+    members: { [encodeKey(currentUser.username)]: true, [encodeKey(username)]: true },
+    lastMsg:'', lastTime:'', lastTs: Date.now(), unread: 0
+  });
+  openChat(chatId);
+}
+window.startChatWithUser = startChatWithUser;
+
+async function openUserProfile(username) {
+  const snap = await dbGet('users/'+encodeKey(username));
+  if (!snap.exists()) return;
+  const u = snap.val();
+  viewingUsername = username;
+  document.getElementById('viewUsername').innerHTML = `${escHtml(u.name||'')} ${u.isDev?'<span class="verified-badge">✓</span>':''}`;
+  document.getElementById('viewHandle').textContent  = u.username;
+  document.getElementById('viewBio').textContent     = u.bio||'No bio';
+  const vb = document.getElementById('viewBanner');
+  if (u.banner) { vb.style.background='none'; vb.innerHTML=`<img src="${u.banner}">`; }
+  else { vb.style.background=''; vb.innerHTML=''; }
+  const va = document.getElementById('viewAvatar');
+  va.innerHTML = u.avatar ? `<img src="${u.avatar}">` : `<span>${(u.name||'?').charAt(0).toUpperCase()}</span>`;
+  const vg = document.getElementById('viewGifts');
+  const gifts = u.gifts||[];
+  vg.innerHTML = gifts.length ? gifts.map(g=>`<div class="gift-item"><span class="gift-emoji">${g}</span><span class="gift-label">NFT</span></div>`).join('') : `<span style="color:var(--text-secondary);font-size:13px;">No gifts</span>`;
+  openModal('viewProfileModal');
+}
+window.openUserProfile = openUserProfile;
+
+function startChatFromProfile() { if (viewingUsername) startChatWithUser(viewingUsername); }
+window.startChatFromProfile = startChatFromProfile;
+
+function callFromProfile() {
+  if (viewingUsername) {
+    closeModal('viewProfileModal');
+    initiateCall(viewingUsername);
+  }
+}
+window.callFromProfile = callFromProfile;
+
+async function openChatProfile(chatId) {
+  const snap = await dbGet('chats/'+chatId);
+  if (!snap.exists()) return;
+  const chat = snap.val();
+  if (chat.type==='private' && chat.otherUsername) openUserProfile(chat.otherUsername);
+}
+window.openChatProfile = openChatProfile;
+
+// ═══════════════════════════════════════════════════
+//  CREATE CHAT
+// ═══════════════════════════════════════════════════
+function openCreateForm(type) {
+  createChatType = type;
+  document.getElementById('createForm').style.display = 'block';
+  document.getElementById('createFormLabel').textContent =
+    type==='private' ? 'Username (e.g. @alex)' :
+    type==='group'   ? 'Group name' :
+    type==='channel' ? 'Channel name' : 'Name';
+  document.getElementById('createName').value = '';
+  document.getElementById('createName').focus();
+}
+window.openCreateForm = openCreateForm;
+
+async function createNewChat() {
+  const name = document.getElementById('createName').value.trim();
+  if (!name) return;
+  if (createChatType==='private') {
+    const targetUsername = name.startsWith('@') ? name.toLowerCase() : '@'+name.toLowerCase();
+    const snap = await dbGet('users/'+encodeKey(targetUsername));
+    if (!snap.exists()) { showNotification('❌ User not found. Ask them to register first!'); return; }
+    closeModal('newChatModal');
+    await startChatWithUser(targetUsername); return;
+  }
+  const chatId = 'chat_'+Date.now();
+  const data = {
+    id: chatId, type: createChatType,
+    name: createChatType==='saved' ? '🔖 '+name : name,
+    icon: createChatType==='group'?'👥':createChatType==='channel'?'📢':'🔖',
+    members: { [encodeKey(currentUser.username)]: true },
+    lastMsg:'', lastTime:'', lastTs:Date.now(), unread:0
+  };
+  await dbSet('chats/'+chatId, data);
+  closeModal('newChatModal');
+  openChat(chatId);
+  showNotification('✅ Chat created!');
+}
+window.createNewChat = createNewChat;
+
+// ═══════════════════════════════════════════════════
+//  ADMIN PANEL
+// ═══════════════════════════════════════════════════
+async function openAdminPanel() {
+  const [usersSnap, logsSnap, statsSnap] = await Promise.all([dbGet('users'), dbGet('logs'), dbGet('stats')]);
+  document.getElementById('statUsers').textContent    = usersSnap.exists() ? Object.keys(usersSnap.val()).length : 0;
+  document.getElementById('statLogins').textContent   = logsSnap.exists() ? Object.keys(logsSnap.val()).length : 0;
+  document.getElementById('statMessages').textContent = statsSnap.val()?.messages || 0;
+  const tbody = document.getElementById('logsBody');
+  if (logsSnap.exists()) {
+    const logs = Object.values(logsSnap.val()).sort((a,b)=>b.ts-a.ts).slice(0,50);
+    tbody.innerHTML = logs.map(l=>`<tr><td>${l.time}</td><td><b>${l.username}</b></td><td style="color:var(--text-secondary);font-size:11px;">${escHtml((l.device||'').slice(0,40))}</td></tr>`).join('');
+  } else {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-secondary);padding:20px;">No logs</td></tr>';
+  }
+  const gifts=[
+    {emoji:'💎',name:'Diamond',rare:'Legendary'},{emoji:'🏆',name:'Trophy',rare:'Epic'},
+    {emoji:'👑',name:'Crown',rare:'Legendary'},{emoji:'🚀',name:'Rocket',rare:'Rare'},
+    {emoji:'⭐',name:'Star',rare:'Common'},{emoji:'🔥',name:'Fire',rare:'Rare'},
+    {emoji:'💫',name:'Spark',rare:'Common'},{emoji:'🌟',name:'Super',rare:'Epic'},{emoji:'🎯',name:'Target',rare:'Rare'}
+  ];
+  document.getElementById('giftGiveGrid').innerHTML = gifts.map(g=>`<div class="giveable-gift" onclick="selectGift('${g.emoji}','${g.name}',this)"><span class="ge">${g.emoji}</span><span class="gn">${g.name}</span><span class="gr">${g.rare}</span></div>`).join('');
+  if (usersSnap.exists()) {
+    document.getElementById('usersBody').innerHTML = Object.values(usersSnap.val()).map(u=>`<tr><td>${u.username}</td><td>${escHtml(u.name||'')}</td><td>${u.registered||''}</td></tr>`).join('');
+  }
+  openModal('adminModal');
+}
+
+function selectGift(emoji,name,el) {
+  selectedGift={emoji,name};
+  document.querySelectorAll('.giveable-gift').forEach(g=>g.style.borderColor='var(--border)');
+  el.style.borderColor='var(--gold)';
+}
+window.selectGift=selectGift;
+
+async function adminGiveGift() {
+  const target = document.getElementById('giftTarget').value.trim().toLowerCase();
+  const username = target.startsWith('@') ? target : '@'+target;
+  if (!selectedGift) { showNotification('⚠️ Select a gift'); return; }
+  const snap = await dbGet('users/'+encodeKey(username));
+  if (!snap.exists()) { showNotification('❌ User not found'); return; }
+  const u = snap.val();
+  const gifts = u.gifts||[];
+  gifts.push(selectedGift.emoji);
+  await dbUpd('users/'+encodeKey(username), {gifts});
+  showNotification(`🎁 ${selectedGift.emoji} ${selectedGift.name} → ${username}`);
+  selectedGift=null;
+}
+window.adminGiveGift=adminGiveGift;
+
+function switchAdminTab(tab) {
+  ['logs','gifts','users'].forEach((t,i) => {
+    document.querySelectorAll('.modal-tab')[i].classList.toggle('active',t===tab);
+    document.getElementById('adminTab-'+t).classList.toggle('active',t===tab);
+  });
+}
+window.switchAdminTab=switchAdminTab;
+
+// ═══════════════════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════════════════
+function toggleTheme() {
+  isDark = !isDark;
+  const r = document.documentElement;
+  if (isDark) {
+    r.style.setProperty('--bg-primary','#17212b');
+    r.style.setProperty('--bg-secondary','#232e3c');
+    r.style.setProperty('--bg-input','#1c2733');
+    r.style.setProperty('--text-primary','#ffffff');
+    r.style.setProperty('--text-secondary','#708499');
+    r.style.setProperty('--text-muted','#4a5568');
+    r.style.setProperty('--border','#2b3d53');
+    r.style.setProperty('--message-out','#2b5278');
+    r.style.setProperty('--message-in','#232e3c');
+    document.getElementById('themeToggle').classList.add('on');
+    document.getElementById('themeValue').textContent='Dark';
+  } else {
+    r.style.setProperty('--bg-primary','#f0f2f5');
+    r.style.setProperty('--bg-secondary','#ffffff');
+    r.style.setProperty('--bg-input','#f0f2f5');
+    r.style.setProperty('--text-primary','#111827');
+    r.style.setProperty('--text-secondary','#6b7280');
+    r.style.setProperty('--text-muted','#9ca3af');
+    r.style.setProperty('--border','#e5e7eb');
+    r.style.setProperty('--message-out','#3b82f6');
+    r.style.setProperty('--message-in','#e5e7eb');
+    document.getElementById('themeToggle').classList.remove('on');
+    document.getElementById('themeValue').textContent='Light';
+  }
+}
+window.toggleTheme=toggleTheme;
+
+async function deleteAccount() {
+  if (!confirm('Delete account? This is irreversible.')) return;
+  await remove(dbRef('users/'+encodeKey(currentUser.username)));
+  localStorage.removeItem('dc_session');
+  doLogout();
+  showNotification('🗑️ Account deleted');
+}
+window.deleteAccount=deleteAccount;
+
+// ═══════════════════════════════════════════════════
+//  WEBRTC CALLS
+// ═══════════════════════════════════════════════════
+const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+function getCallPath(userA, userB) {
+  const sorted = [userA, userB].map(encodeKey).sort();
+  return 'calls/'+sorted[0]+'__'+sorted[1];
+}
+
+function listenCallSignals() {
+  const myKey = encodeKey(currentUser.username);
+  const callsRef = dbRef('calls');
+  callSignalListener = callsRef;
+  onValue(callsRef, async snap => {
+    const all = snap.val() || {};
+    for (const [key, data] of Object.entries(all)) {
+      if (!key.includes(myKey)) continue;
+      if (data.to !== currentUser.username) continue;
+      if (data.status === 'ringing' && !callActive) {
+        // Show incoming call
+        incomingCallData = data;
+        showIncomingCall(data);
+      } else if (data.status === 'accepted' && callActive && callPartnerUsername === data.from) {
+        await handleCallAccepted(data);
+      } else if (data.status === 'ended') {
+        if (callActive) endCall(true);
+        hideIncomingCall();
+      } else if (data.status === 'offer' && callActive && callPartnerUsername === data.from) {
+        await handleOffer(data);
+      } else if (data.status === 'answer' && callActive && callPartnerUsername === data.to) {
+        await handleAnswer(data);
+      } else if (data.status === 'ice' && callActive) {
+        await handleIce(data);
+      }
+    }
+  });
+}
+
+function showIncomingCall(data) {
+  document.getElementById('incomingName').textContent = data.fromName || data.from;
+  const av = document.getElementById('incomingAvatar');
+  av.innerHTML = data.fromAvatar ? `<img src="${data.fromAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : (data.fromName||'?').charAt(0).toUpperCase();
+  document.getElementById('incomingCall').style.display = 'block';
+}
+function hideIncomingCall() {
+  document.getElementById('incomingCall').style.display = 'none';
+  incomingCallData = null;
+}
+
+async function initiateCall(partnerUsername) {
+  if (callActive) { showNotification('⚠️ Already in a call'); return; }
+  const snap = await dbGet('users/'+encodeKey(partnerUsername));
+  if (!snap.exists()) { showNotification('❌ User not found'); return; }
+  const partner = snap.val();
+
+  callPartnerUsername = partnerUsername;
+  callActive = true;
+  const callPath = getCallPath(currentUser.username, partnerUsername);
+
+  // Open call overlay
+  openCallOverlay(partner.name||partnerUsername, partner.avatar);
+  document.getElementById('callStatus').textContent = 'Calling...';
+
+  // Get microphone
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    isMuted = false;
+  } catch(e) {
+    showNotification('🎤 Microphone access denied');
+    localStream = null;
+  }
+
+  // Signal other user
+  await dbSet(callPath, {
+    from: currentUser.username,
+    fromName: currentUser.name,
+    fromAvatar: currentUser.avatar||null,
+    to: partnerUsername,
+    status: 'ringing',
+    ts: Date.now()
+  });
+
+  // Create peer connection
+  peerConnection = new RTCPeerConnection(ICE_SERVERS);
+  if (localStream) localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+
+  peerConnection.onicecandidate = async (e) => {
+    if (e.candidate) {
+      await dbPush(callPath+'/iceCandidatesA', JSON.stringify(e.candidate));
+    }
+  };
+
+  peerConnection.ontrack = (e) => {
+    const remoteAudio = document.getElementById('remoteAudio') || (() => {
+      const a = document.createElement('audio'); a.id='remoteAudio'; a.autoplay=true; document.body.appendChild(a); return a;
+    })();
+    remoteAudio.srcObject = e.streams[0];
+  };
+
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+  await dbUpd(callPath, { status: 'offer', sdpOffer: JSON.stringify(offer) });
+}
+window.initiateCall = initiateCall;
+
+async function handleCallAccepted(data) {
+  document.getElementById('callStatus').textContent = 'Connected ✓';
+  startCallTimer();
+}
+
+async function handleOffer(data) {
+  if (!peerConnection) return;
+  const offer = JSON.parse(data.sdpOffer);
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  const callPath = getCallPath(currentUser.username, callPartnerUsername);
+  await dbUpd(callPath, { status: 'answer', sdpAnswer: JSON.stringify(answer) });
+}
+
+async function handleAnswer(data) {
+  if (!peerConnection || !data.sdpAnswer) return;
+  const answer = JSON.parse(data.sdpAnswer);
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+  document.getElementById('callStatus').textContent = 'Connected ✓';
+  startCallTimer();
+}
+
+async function handleIce(data) {
+  // handled via candidate collections
+}
+
+async function acceptCall() {
+  hideIncomingCall();
+  if (!incomingCallData) return;
+  const data = incomingCallData;
+  callPartnerUsername = data.from;
+  callActive = true;
+  const callPath = getCallPath(currentUser.username, data.from);
+
+  const snap = await dbGet('users/'+encodeKey(data.from));
+  const partner = snap.exists() ? snap.val() : { name: data.from };
+  openCallOverlay(partner.name||data.from, partner.avatar);
+  document.getElementById('callStatus').textContent = 'Connecting...';
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    isMuted = false;
+  } catch(e) { localStream = null; }
+
+  peerConnection = new RTCPeerConnection(ICE_SERVERS);
+  if (localStream) localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+
+  peerConnection.onicecandidate = async (e) => {
+    if (e.candidate) {
+      await dbPush(callPath+'/iceCandidatesB', JSON.stringify(e.candidate));
+    }
+  };
+
+  peerConnection.ontrack = (e) => {
+    let remoteAudio = document.getElementById('remoteAudio');
+    if (!remoteAudio) { remoteAudio = document.createElement('audio'); remoteAudio.id='remoteAudio'; remoteAudio.autoplay=true; document.body.appendChild(remoteAudio); }
+    remoteAudio.srcObject = e.streams[0];
+    document.getElementById('callStatus').textContent = 'Connected ✓';
+    startCallTimer();
+  };
+
+  await dbUpd(callPath, { status: 'accepted', to: data.from, from: data.to });
+
+  // Wait for offer
+  const offerSnap = await dbGet(callPath);
+  if (offerSnap.exists() && offerSnap.val().sdpOffer) {
+    const offer = JSON.parse(offerSnap.val().sdpOffer);
+    await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+    const answer = await peerConnection.createAnswer();
+    await peerConnection.setLocalDescription(answer);
+    await dbUpd(callPath, { sdpAnswer: JSON.stringify(answer), status: 'answer' });
+  }
+
+  incomingCallData = null;
+}
+window.acceptCall = acceptCall;
+
+async function declineCall() {
+  hideIncomingCall();
+  if (!incomingCallData) return;
+  const callPath = getCallPath(currentUser.username, incomingCallData.from);
+  await dbUpd(callPath, { status: 'ended' });
+  incomingCallData = null;
+}
+window.declineCall = declineCall;
+
+function openCallOverlay(name, avatar) {
+  document.getElementById('callName').textContent = name;
+  const ab = document.getElementById('callAvatarBig');
+  ab.innerHTML = avatar ? `<img src="${avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : (name||'?').charAt(0).toUpperCase();
+  document.getElementById('callTimer').classList.add('hidden');
+  document.getElementById('callOverlay').classList.add('open');
+  document.getElementById('callVideos').style.display = 'none';
+  document.getElementById('callScreenWrap').style.display = 'none';
+}
+
+function startCallTimer() {
+  callSeconds = 0;
+  const el = document.getElementById('callTimer');
+  el.classList.remove('hidden');
+  clearInterval(callTimerInterval);
+  callTimerInterval = setInterval(() => {
+    callSeconds++;
+    const m = Math.floor(callSeconds/60);
+    const s = callSeconds%60;
+    el.textContent = m+':'+(s<10?'0':'')+s;
+  }, 1000);
+}
+
+async function endCall(silent=false) {
+  if (!silent && callPartnerUsername) {
+    try {
+      const callPath = getCallPath(currentUser.username, callPartnerUsername);
+      await dbUpd(callPath, { status: 'ended' });
+    } catch(e){}
+  }
+  clearInterval(callTimerInterval);
+  callTimerInterval = null;
+  callSeconds = 0;
+  callActive = false;
+  callPartnerUsername = null;
+  if (localStream) { localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+  if (screenStream) { screenStream.getTracks().forEach(t=>t.stop()); screenStream = null; }
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+  const ra = document.getElementById('remoteAudio');
+  if (ra) ra.remove();
+  document.getElementById('callOverlay').classList.remove('open');
+  document.getElementById('screenBtn').classList.remove('active');
+  document.getElementById('muteBtn').classList.remove('active');
+  isMuted = false;
+}
+window.endCall = endCall;
+
+function toggleMute() {
+  isMuted = !isMuted;
+  if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  const btn = document.getElementById('muteBtn');
+  btn.classList.toggle('active', isMuted);
+  btn.textContent = isMuted ? '🔇' : '🎤';
+  showNotification(isMuted ? '🔇 Muted' : '🎤 Unmuted');
+}
+window.toggleMute = toggleMute;
+
+function toggleSpeaker() {
+  const btn = document.getElementById('speakerBtn');
+  btn.classList.toggle('active');
+  showNotification('🔊 Speaker toggled');
+}
+window.toggleSpeaker = toggleSpeaker;
+
+async function toggleScreenShare() {
+  const btn = document.getElementById('screenBtn');
+  const wrap = document.getElementById('callScreenWrap');
+  const video = document.getElementById('screenShareVideo');
+
+  if (screenStream) {
+    screenStream.getTracks().forEach(t=>t.stop());
+    screenStream = null;
+    btn.classList.remove('active');
+    wrap.style.display = 'none';
+    showNotification('🖥️ Screen sharing stopped');
+    // Remove screen track from peer
+    if (peerConnection) {
+      const senders = peerConnection.getSenders();
+      senders.forEach(s => { if (s.track && s.track.kind==='video') peerConnection.removeTrack(s); });
+    }
+    return;
+  }
+
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    video.srcObject = screenStream;
+    wrap.style.display = 'flex';
+    btn.classList.add('active');
+    showNotification('🖥️ Screen sharing started');
+
+    // Add screen track to peer
+    if (peerConnection) {
+      screenStream.getVideoTracks().forEach(t => peerConnection.addTrack(t, screenStream));
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+    }
+
+    screenStream.getVideoTracks()[0].onended = () => {
+      screenStream = null;
+      btn.classList.remove('active');
+      wrap.style.display = 'none';
+      showNotification('🖥️ Screen sharing stopped');
+    };
+  } catch(e) {
+    showNotification('❌ Could not share screen: '+e.message);
+  }
+}
+window.toggleScreenShare = toggleScreenShare;
+
+// ═══════════════════════════════════════════════════
+//  MODALS
+// ═══════════════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id==='profileModal') updateProfileModal();
+  if (id==='findPeopleModal') {
+    setTimeout(()=>document.getElementById('peopleSearchInput').focus(),100);
+    document.getElementById('peopleSearchInput').value='';
+    document.getElementById('peopleSearchResults').innerHTML='';
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+window.openModal=openModal;
+window.closeModal=closeModal;
+
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); })
+);
+
+function openImgViewer(url) { document.getElementById('imgViewerImg').src=url; document.getElementById('imgViewer').classList.add('open'); }
+function closeImgViewer()   { document.getElementById('imgViewer').classList.remove('open'); }
+window.openImgViewer=openImgViewer;
+window.closeImgViewer=closeImgViewer;
+
+function showNotification(text) {
+  const el=document.createElement('div');
+  el.className='notification';
+  el.innerHTML=`<span class="notif-text">${text}</span>`;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(20px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); },3000);
+}
+
+function encodeKey(username) { return username.replace(/[@.#$\[\]\/]/g,'_'); }
+function escHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function now() { return new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'}); }
+function triggerFileInput(id){ document.getElementById(id).click(); }
+window.triggerFileInput=triggerFileInput;
+function showChatMenu(id){ showNotification('🔧 Chat menu (coming soon)'); }
+window.showChatMenu=showChatMenu;
+function showErr(el,msg){ el.textContent=msg; el.style.display='block'; }
+
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
+    closeImgViewer();
+    cancelEdit();
+    if (callActive) endCall();
+  }
+});
+document.getElementById('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('regPass').addEventListener('keydown',  e=>{ if(e.key==='Enter') doRegister(); });
+document.getElementById('loginUser').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginPass').focus(); });
+
+tryAutoLogin();
+</script>
+</body>
+</html>
